@@ -26,6 +26,32 @@ export interface RouteRequest {
   directions_type?: 'none' | 'maneuvers';
 }
 
+/** Request for trace attributes. */
+export interface TraceAttributesRequest {
+  shape: Array<{ lat: number; lon: number }>;
+  costing?: string;
+  filters?: {
+    attributes?: string[];
+    action?: 'include' | 'exclude';
+  };
+}
+
+/** Trace attributes result matching PWC-02 DTO. */
+export interface TraceAttributesResult {
+  matched_point: { lat: number; lon: number };
+  confidence?: number;
+  distance_from_trace?: number;
+  edge?: {
+    name?: string;
+    speed_limit?: number;
+    id?: string;
+  };
+  metadata: {
+    valhalla_tile_hash: string;
+    valhalla_version?: string;
+  };
+}
+
 /** Canonical error codes (shared with Web for parity). */
 export type ValhallaMobileErrorCode =
   | 'ENGINE_INIT_FAILED'

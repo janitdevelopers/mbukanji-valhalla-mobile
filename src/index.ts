@@ -8,13 +8,16 @@
  * Native module + JSON bridge; EngineManager lifecycle on native side.
  */
 
-import type { RouteRequest, ValhallaRouteResult, ValhallaMobileErrorCode } from './types.js';
+import type { RouteRequest, ValhallaRouteResult, ValhallaMobileErrorCode, TraceAttributesRequest, TraceAttributesResult } from './types.js';
 import { normalizeRouteResult } from './normalizeRouteResult.js';
+import { normalizeTraceAttributes } from './traceAttributes.js';
 
 export type {
   ValhallaRouteResult,
   RouteManeuver,
   RouteRequest,
+  TraceAttributesRequest,
+  TraceAttributesResult,
   ValhallaMobileErrorCode,
   ValhallaMobileError,
 } from './types.js';
@@ -29,14 +32,15 @@ export interface ValhallaMobileRouter {
   init(): Promise<void>;
   loadPack(packPath: string, options?: { checksum?: string }): Promise<void>;
   routeWithManeuvers(requestId: string, request: RouteRequest): Promise<ValhallaRouteResult | null>;
+  traceAttributes(requestId: string, request: TraceAttributesRequest): Promise<TraceAttributesResult | null>;
   cancel(requestId: string): Promise<void>;
 }
 
 declare function require(module: string): unknown;
 
-function getNativeModule(): { init: ()=>Promise<void>; loadPack: (path: string, opts: object)=>Promise<void>; routeJson: (id: string, json: string)=>Promise<{ result: string }>; cancel: (id: string)=>Promise<void> } | null {
+function getNativeModule(): { init: ()=>Promise<void>; loadPack: (path: string, opts: object)=>Promise<void>; routeJson: (id: string, json: string)=>Promise<{ result: string }>; traceJson: (id: string, json: string)=>Promise<{ result: string }>; cancel: (id: string)=>Promise<void> } | null {
   try {
-    const { NativeModules } = require('react-native') as { NativeModules?: { ValhallaModule?: { init: () => Promise<void>; loadPack: (path: string, opts: object) => Promise<void>; routeJson: (id: string, json: string) => Promise<{ result: string }>; cancel: (id: string) => Promise<void> } } };
+    const { NativeModules } = require('react-native') as { NativeModules?: { ValhallaModule?: { init: () => Promise<void>; loadPack: (path: string, opts: object) => Promise<void>; routeJson: (id: string, json: string) => Promise<{ result: string }>; traceJson: (id: string, json: string) => Promise<{ result: string }>; cancel: (id: string) => Promise<void> } } };
     const mod = NativeModules?.ValhallaModule;
     if (mod && typeof mod.init === 'function') return mod;
   } catch {
@@ -75,6 +79,22 @@ export function createValhallaMobileRouter(): ValhallaMobileRouter {
           wrapRejection(e);
         }
       },
+      traceAttributes: async (requestId, request) => {
+        try {
+          const requestJson = JSON.stringify(request);
+          const res = await native.traceJson(requestId, requestJson);
+          const resultJson = (res as { result?: string })?.result;
+          if (resultJson == null || resultJson === '') return null;
+          try {
+            const raw = JSON.parse(resultJson);
+            return normalizeTraceAttributes(raw) ?? null;
+          } catch {
+            return null;
+          }
+        } catch (e) {
+          wrapRejection(e);
+        }
+      },
       cancel: (requestId) => native.cancel(requestId).catch(wrapRejection),
     };
   }
@@ -87,6 +107,9 @@ export function createValhallaMobileRouter(): ValhallaMobileRouter {
       throw new Error('Native module not linked. Implement Android JNI bridge (Phase 1).');
     },
     routeWithManeuvers: async () => {
+      throw new Error('Native module not linked. Implement Android JNI bridge (Phase 1).');
+    },
+    traceAttributes: async () => {
       throw new Error('Native module not linked. Implement Android JNI bridge (Phase 1).');
     },
     cancel: async () => {
