@@ -1,0 +1,36 @@
+{
+  "name": "@janpams/assets",
+  "version": "0.1.0",
+  "description": "CERTU/Cameroon road sign assets for JanPAMS navigation applications",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./signs/*": "./signs/*"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  },
+  "files": [
+    "signs/",
+    "dist/",
+    "README.md"
+  ],
+  "keywords": [
+    "certu",
+    "cameroon",
+    "road-signs",
+    "navigation",
+    "assets"
+  ],
+  "license": "MIT"
+}
